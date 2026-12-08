@@ -32,7 +32,7 @@ class TimeOffToolsTest {
 
     @Test
     void itShouldReturnAvailableVacationDays() {
-        Long employeeId = 1L;
+        String employeeId = "1";
         AllowanceStats stats = Instancio.of(AllowanceStats.class)
                 .set(field(AllowanceStats::availableDays), 15.5)
                 .create();
@@ -45,7 +45,7 @@ class TimeOffToolsTest {
 
     @Test
     void itShouldReturnZeroWhenNoAllowanceStatsFound() {
-        Long employeeId = 1L;
+        String employeeId = "1";
         when(timeOffClient.getAllowanceStats(employeeId)).thenReturn(List.of());
 
         Double availableDays = timeOffTools.getAvailableVacationDays(employeeId);
@@ -55,10 +55,10 @@ class TimeOffToolsTest {
 
     @Test
     void itShouldRequestTimeOff() {
-        Long employeeId = 1L;
+        String employeeId = "1";
         String startOn = "2026-01-01";
         String finishOn = "2026-01-05";
-        Long leaveTypeId = 2L;
+        String leaveTypeId = "2";
         HalfDay halfDay = HalfDay.MORNING;
         LeaveRequest expectedRequest = new LeaveRequest(employeeId, startOn, finishOn, leaveTypeId, halfDay);
 
@@ -80,7 +80,7 @@ class TimeOffToolsTest {
 
     @Test
     void itShouldReadTimeOffs() {
-        Long employeeId = 1L;
+        String employeeId = "1";
         List<Leave> leaves = Instancio.ofList(Leave.class).create();
         when(timeOffClient.getLeaves(employeeId)).thenReturn(leaves);
 
@@ -91,7 +91,7 @@ class TimeOffToolsTest {
 
     @Test
     void itShouldApproveTimeOff() {
-        Long leaveId = 123L;
+        String leaveId = "123";
 
         String message = timeOffTools.approveTimeOff(leaveId);
 
@@ -101,10 +101,10 @@ class TimeOffToolsTest {
 
     @Test
     void itShouldUpdateTimeOff() {
-        Long leaveId = 123L;
+        String leaveId = "123";
         String newStartOn = "2026-02-01";
         String newFinishOn = "2026-02-05";
-        Long leaveTypeId = 2L;
+        String leaveTypeId = "2";
         HalfDay halfDay = HalfDay.AFTERNOON;
         UpdateLeaveRequest expectedRequest = new UpdateLeaveRequest(leaveId, newStartOn, newFinishOn, leaveTypeId, halfDay);
 
@@ -116,7 +116,7 @@ class TimeOffToolsTest {
 
     @Test
     void itShouldDeleteTimeOff() {
-        Long leaveId = 123L;
+        String leaveId = "123";
 
         String message = timeOffTools.deleteTimeOff(leaveId);
 

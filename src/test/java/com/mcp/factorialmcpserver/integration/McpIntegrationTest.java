@@ -15,6 +15,7 @@ import java.io.PipedInputStream;
 import java.io.PipedOutputStream;
 import java.io.PrintStream;
 import java.time.Duration;
+import java.util.Map;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -78,8 +79,7 @@ class McpIntegrationTest {
         Override the remote API URL properties to point to the local WireMock server.
         This ensures that HTTP calls made by the application are intercepted by the mock.
          */
-        registry.add("factorial-api.base-url", () -> "http://localhost:" + wireMockServer.port() + "/");
-        registry.add("factorial-api.version", () -> "");
+        registry.add("factorial-api.base-url", () -> "http://localhost:" + wireMockServer.port() + "/api/");
     }
 
     @AfterAll
@@ -92,35 +92,93 @@ class McpIntegrationTest {
     }
 
     @Test
-    void itShouldGetTheCurrentEmployee() throws Exception {
+    void itShouldPassOpaqueFactorialIdsThroughMcpTools() throws Exception {
         when(authManager.getValidAccessToken()).thenReturn("fake-token");
 
-        wireMockServer.stubFor(get(urlEqualTo("/resources/api_public/credentials"))
-                .willReturn(okJson("""
-                  {
-                    "data": [
-                      {
-                        "full_name": "Alice",
-                        "employee_id": 24
-                      }
-                    ],
-                    "meta": {}
-                  }
-                """)));
+        String employeeId = "employee_18446744073709551616";
+        String leaveId = "leave_42";
+        String leaveTypeId = "type_36";
+        String api = "/api/2026-07-01/resources";
+        String leaves = api + "/timeoff/leaves";
+        String credentials = api + "/api_public/credentials";
+        String employeeQuery = "employee_ids[]";
 
-        try (var client = new McpClient(clientStdout, clientToServer, Duration.ofSeconds(2))) {
+        wireMockServer.stubFor(get(urlEqualTo(credentials))
+                .willReturn(okJson("""
+                        {"data":[{"full_name":"Alice","employee_id":"%s"}],"meta":{}}
+                        """.formatted(employeeId))));
+        wireMockServer.stubFor(get(urlPathEqualTo(api + "/employees/employees"))
+                .withQueryParam("full_text_name", equalTo("Alice"))
+                .willReturn(okJson("""
+                        {"data":[{"full_name":"Alice","id":"%s"}],"meta":{}}
+                        """.formatted(employeeId))));
+        wireMockServer.stubFor(get(urlPathEqualTo(api + "/timeoff/allowance_stats"))
+                .withQueryParam(employeeQuery, equalTo(employeeId))
+                .willReturn(okJson("""
+                        {"data":[{"available_days":"12.5"}],"meta":{}}
+                        """)));
+        wireMockServer.stubFor(get(urlEqualTo(api + "/timeoff/leave_types"))
+                .willReturn(okJson("""
+                        {"data":[{"id":"%s","name":"Vacation"}],"meta":{}}
+                        """.formatted(leaveTypeId))));
+        wireMockServer.stubFor(get(urlPathEqualTo(leaves))
+                .withQueryParam(employeeQuery, equalTo(employeeId))
+                .withQueryParam("include_deleted_leaves", equalTo("false"))
+                .willReturn(okJson("""
+                        {"data":[{"id":"%s","employee_id":"%s","approved":false}],"meta":{}}
+                        """.formatted(leaveId, employeeId))));
+        wireMockServer.stubFor(post(urlEqualTo(leaves))
+                .withRequestBody(equalToJson("""
+                        {"employee_id":"%s","leave_type_id":"%s","start_on":"2027-01-20",
+                         "finish_on":"2027-01-21","half_day":"beggining_of_day"}
+                        """.formatted(employeeId, leaveTypeId)))
+                .willReturn(aResponse().withStatus(201)));
+        wireMockServer.stubFor(post(urlEqualTo(leaves + "/approve"))
+                .withRequestBody(equalToJson("""
+                        {"id":"%s"}
+                        """.formatted(leaveId)))
+                .willReturn(ok()));
+        wireMockServer.stubFor(put(urlEqualTo(leaves + "/" + leaveId))
+                .withRequestBody(equalToJson("""
+                        {"id":"%s","leave_type_id":"%s","start_on":"2027-01-22",
+                         "finish_on":"2027-01-23","half_day":"end_of_day"}
+                        """.formatted(leaveId, leaveTypeId)))
+                .willReturn(ok()));
+        wireMockServer.stubFor(delete(urlEqualTo(leaves + "/" + leaveId))
+                .willReturn(ok()));
+
+        try (var client = new McpClient(clientStdout, clientToServer, Duration.ofSeconds(5))) {
             client.initialize();
 
-            String getCurrentEmployeeTooName = "get_current_employee";
+            JsonNode tools = client.listTools().path("result").path("tools");
+            for (JsonNode tool : tools) {
+                if (tool.path("name").asText().equals("request_time_off")) {
+                    JsonNode input = tool.path("inputSchema").path("properties");
+                    assertThat(input.path("employeeId").path("type").asText()).isEqualTo("string");
+                    assertThat(input.path("leaveTypeId").path("type").asText()).isEqualTo("string");
+                }
+            }
+            assertThat(tools.toString()).contains("request_time_off");
 
-            JsonNode toolsExposedByTheServer = client.listTools();
-            assertThat(toolsExposedByTheServer.toString()).contains(getCurrentEmployeeTooName);
-
-            JsonNode currentEmployee = client.callTool(getCurrentEmployeeTooName);
-            assertThat(currentEmployee.toString()).contains("Alice");
+            assertThat(client.callTool("get_current_employee").toString()).contains("Alice", employeeId);
+            assertThat(client.callTool("get_employee", Map.of("fullName", "Alice")).toString()).contains(employeeId);
+            assertThat(client.callTool("get_available_vacation_days", Map.of("employeeId", employeeId)).toString())
+                    .contains("12.5");
+            assertThat(client.callTool("get_leave_types").toString()).contains(leaveTypeId);
+            assertThat(client.callTool("read_time_offs", Map.of("employeeId", employeeId)).toString())
+                    .contains(leaveId, employeeId);
+            client.callTool("request_time_off", Map.of("employeeId", employeeId, "leaveTypeId", leaveTypeId,
+                    "startOn", "2027-01-20", "finishOn", "2027-01-21", "halfDay", "MORNING"));
+            client.callTool("approve_time_off", Map.of("leaveId", leaveId));
+            client.callTool("update_time_off", Map.of("leaveId", leaveId, "leaveTypeId", leaveTypeId,
+                    "newStartOn", "2027-01-22", "newFinishOn", "2027-01-23", "halfDay", "AFTERNOON"));
+            client.callTool("delete_time_off", Map.of("leaveId", leaveId));
         }
 
-        wireMockServer.verify(1, getRequestedFor(urlEqualTo("/resources/api_public/credentials")));
+        wireMockServer.verify(1, getRequestedFor(urlEqualTo(credentials)));
+        wireMockServer.verify(1, postRequestedFor(urlEqualTo(leaves)));
+        wireMockServer.verify(1, postRequestedFor(urlEqualTo(leaves + "/approve")));
+        wireMockServer.verify(1, putRequestedFor(urlEqualTo(leaves + "/" + leaveId)));
+        wireMockServer.verify(1, deleteRequestedFor(urlEqualTo(leaves + "/" + leaveId)));
     }
 }
-

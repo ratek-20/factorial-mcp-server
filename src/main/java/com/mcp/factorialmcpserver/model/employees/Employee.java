@@ -4,5 +4,5 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 public record Employee(
     @JsonProperty("full_name") String fullName,
-    Long id
+    String id
 ) {}

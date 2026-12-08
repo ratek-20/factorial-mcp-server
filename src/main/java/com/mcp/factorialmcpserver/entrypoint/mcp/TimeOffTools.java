@@ -25,7 +25,7 @@ public class TimeOffTools {
     }
 
     @McpTool(name = "get_available_vacation_days", description = "Returns the available vacation days for the current user.")
-    public Double getAvailableVacationDays(Long employeeId) {
+    public Double getAvailableVacationDays(String employeeId) {
         final List<AllowanceStats> stats = timeOffClient.getAllowanceStats(employeeId);
         return stats.stream()
                 .findFirst()
@@ -41,10 +41,10 @@ public class TimeOffTools {
 
     @McpTool(name = "request_time_off", description = "Requests time off for the current user.")
     public String requestTimeOff(
-            Long employeeId,
+            String employeeId,
             @McpToolParam(description = "The start date of the time off in YYYY-MM-DD format.") String startOn,
             @McpToolParam(description = "The finish date of the time off in YYYY-MM-DD format.") String finishOn,
-            @McpToolParam(description = "If not provided, it will be automatically defaulted as 'vacation'.", required = false) Long leaveTypeId,
+            @McpToolParam(description = "If not provided, it will be automatically defaulted as 'vacation'.", required = false) String leaveTypeId,
             @McpToolParam(description = "If not provided, it will be automatically defaulted as 'full day'.", required = false) HalfDay halfDay
     ) {
         timeOffClient.requestLeave(new LeaveRequest(employeeId, startOn, finishOn, leaveTypeId, halfDay));
@@ -57,22 +57,22 @@ public class TimeOffTools {
     }
 
     @McpTool(name = "read_time_offs", description = "Returns the list of time offs for the given employee.")
-    public List<Leave> readTimeOffs(Long employeeId) {
+    public List<Leave> readTimeOffs(String employeeId) {
         return timeOffClient.getLeaves(employeeId);
     }
 
     @McpTool(name = "approve_time_off", description = "Approves a time off request.")
-    public String approveTimeOff(Long leaveId) {
+    public String approveTimeOff(String leaveId) {
         timeOffClient.approveLeave(leaveId);
         return "Time off with ID " + leaveId + " has been approved.";
     }
 
     @McpTool(name = "update_time_off", description = "Updates a time off request.")
     public String updateTimeOff(
-            Long leaveId,
+            String leaveId,
             @McpToolParam(description = "The new start date of the time off in YYYY-MM-DD format.") String newStartOn,
             @McpToolParam(description = "The new end date of the time off in YYYY-MM-DD format.") String newFinishOn,
-            @McpToolParam(description = "If not provided, it will be automatically defaulted as 'vacation'.", required = false) Long leaveTypeId,
+            @McpToolParam(description = "If not provided, it will be automatically defaulted as 'vacation'.", required = false) String leaveTypeId,
             @McpToolParam(description = "If not provided, it will be automatically defaulted as 'full day'.", required = false) HalfDay halfDay
     ) {
         timeOffClient.updateLeave(leaveId, new UpdateLeaveRequest(leaveId, newStartOn, newFinishOn, leaveTypeId, halfDay));
@@ -80,7 +80,7 @@ public class TimeOffTools {
     }
 
     @McpTool(name = "delete_time_off", description = "Deletes a time off request.")
-    public String deleteTimeOff(Long leaveId) {
+    public String deleteTimeOff(String leaveId) {
         timeOffClient.deleteLeave(leaveId);
         return "Time off with ID " + leaveId + " has been deleted successfully.";
     }

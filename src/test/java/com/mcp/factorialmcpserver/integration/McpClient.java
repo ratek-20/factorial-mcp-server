@@ -77,7 +77,15 @@ class McpClient implements Closeable {
     }
 
     JsonNode callTool(String toolName) throws Exception {
-        return request("tools/call", Map.of("name", toolName, "arguments", Map.of()));
+        return callTool(toolName, Map.of());
+    }
+
+    JsonNode callTool(String toolName, Map<String, Object> arguments) throws Exception {
+        JsonNode response = request("tools/call", Map.of("name", toolName, "arguments", arguments));
+        if (response.has("error") || response.path("result").path("isError").asBoolean()) {
+            throw new IllegalStateException(response.toString());
+        }
+        return response;
     }
 
     private void notify(String method, Object params) throws Exception {

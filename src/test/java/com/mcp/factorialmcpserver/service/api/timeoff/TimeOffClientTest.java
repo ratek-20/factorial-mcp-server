@@ -72,7 +72,7 @@ class TimeOffClientTest {
 
     @Test
     void itShouldGetAllowanceStats() {
-        Long employeeId = 123L;
+        String employeeId = "123";
         List<AllowanceStats> expectedStats = Instancio.createList(AllowanceStats.class);
         ApiPaginatedResponse<List<AllowanceStats>> response = new ApiPaginatedResponse<>(expectedStats, null);
 
@@ -127,7 +127,7 @@ class TimeOffClientTest {
 
     @Test
     void itShouldGetLeaves() {
-        Long employeeId = 123L;
+        String employeeId = "123";
         List<Leave> expectedLeaves = Instancio.createList(Leave.class);
         ApiPaginatedResponse<List<Leave>> response = new ApiPaginatedResponse<>(expectedLeaves, null);
 
@@ -164,7 +164,7 @@ class TimeOffClientTest {
 
     @Test
     void itShouldApproveLeave() {
-        Long leaveId = 456L;
+        String leaveId = "456";
 
         when(baseClient.post()).thenReturn(requestBodyUriSpec);
         when(requestBodyUriSpec.uri("/resources/timeoff/leaves/approve")).thenReturn(requestBodySpec);
@@ -187,11 +187,11 @@ class TimeOffClientTest {
 
     @Test
     void itShouldUpdateLeave() {
-        Long leaveId = 789L;
+        String leaveId = "789";
         UpdateLeaveRequest request = Instancio.create(UpdateLeaveRequest.class);
 
         when(baseClient.put()).thenReturn(requestBodyUriSpec);
-        when(requestBodyUriSpec.uri("/resources/timeoff/leaves/" + leaveId)).thenReturn(requestBodySpec);
+        when(requestBodyUriSpec.uri("/resources/timeoff/leaves/{id}", leaveId)).thenReturn(requestBodySpec);
         
         ArgumentCaptor<Consumer<HttpHeaders>> headersCaptor = ArgumentCaptor.forClass(Consumer.class);
         when(requestBodySpec.headers(headersCaptor.capture())).thenReturn(requestBodySpec);
@@ -209,10 +209,10 @@ class TimeOffClientTest {
 
     @Test
     void itShouldDeleteLeave() {
-        Long leaveId = 999L;
+        String leaveId = "999";
 
         when(baseClient.delete()).thenReturn(requestHeadersUriSpec);
-        when(requestHeadersUriSpec.uri("/resources/timeoff/leaves/" + leaveId)).thenReturn(requestHeadersSpec);
+        when(requestHeadersUriSpec.uri("/resources/timeoff/leaves/{id}", leaveId)).thenReturn(requestHeadersSpec);
         
         ArgumentCaptor<Consumer<HttpHeaders>> headersCaptor = ArgumentCaptor.forClass(Consumer.class);
         when(requestHeadersSpec.headers(headersCaptor.capture())).thenReturn(requestHeadersSpec);
@@ -263,7 +263,7 @@ class TimeOffClientTest {
         when(requestHeadersSpec.retrieve()).thenReturn(responseSpec);
         when(responseSpec.body(any(ParameterizedTypeReference.class))).thenReturn(null);
 
-        List<AllowanceStats> result = timeOffClient.getAllowanceStats(123L);
+        List<AllowanceStats> result = timeOffClient.getAllowanceStats("123");
 
         assertTrue(result.isEmpty());
     }
@@ -276,7 +276,7 @@ class TimeOffClientTest {
         when(requestHeadersSpec.retrieve()).thenReturn(responseSpec);
         when(responseSpec.body(any(ParameterizedTypeReference.class))).thenReturn(null);
 
-        List<Leave> result = timeOffClient.getLeaves(123L);
+        List<Leave> result = timeOffClient.getLeaves("123");
 
         assertTrue(result.isEmpty());
     }
