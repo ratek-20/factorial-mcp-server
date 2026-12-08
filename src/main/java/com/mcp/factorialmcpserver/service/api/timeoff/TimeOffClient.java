@@ -35,7 +35,7 @@ public class TimeOffClient {
         this.authManager = authManager;
     }
 
-    public List<AllowanceStats> getAllowanceStats(Long employeeId) {
+    public List<AllowanceStats> getAllowanceStats(String employeeId) {
         final String accessToken = authManager.getValidAccessToken();
         final String allowanceStatsPath = "/allowance_stats";
         final String employeeIdsParam = "employee_ids[]";
@@ -64,7 +64,7 @@ public class TimeOffClient {
                 .toBodilessEntity();
     }
 
-    public List<Leave> getLeaves(Long employeeId) {
+    public List<Leave> getLeaves(String employeeId) {
         final String accessToken = authManager.getValidAccessToken();
         final String includeDeletedQueryParam = "include_deleted_leaves";
         final String employeeIdsParam = "employee_ids[]";
@@ -86,7 +86,7 @@ public class TimeOffClient {
                 .orElse(List.of());
     }
 
-    public void approveLeave(Long id) {
+    public void approveLeave(String id) {
         final String accessToken = authManager.getValidAccessToken();
         final String approvePath = "/approve";
         baseClient.post()
@@ -97,20 +97,20 @@ public class TimeOffClient {
                 .toBodilessEntity();
     }
 
-    public void updateLeave(Long id, UpdateLeaveRequest request) {
+    public void updateLeave(String id, UpdateLeaveRequest request) {
         final String accessToken = authManager.getValidAccessToken();
         baseClient.put()
-                .uri(COMMON_ROOT + LEAVES_PATH + "/" + id)
+                .uri(COMMON_ROOT + LEAVES_PATH + "/{id}", id)
                 .headers(headers -> headers.setBearerAuth(accessToken))
                 .body(request)
                 .retrieve()
                 .toBodilessEntity();
     }
 
-    public void deleteLeave(Long id) {
+    public void deleteLeave(String id) {
         final String accessToken = authManager.getValidAccessToken();
         baseClient.delete()
-                .uri(COMMON_ROOT + LEAVES_PATH + "/" + id)
+                .uri(COMMON_ROOT + LEAVES_PATH + "/{id}", id)
                 .headers(headers -> headers.setBearerAuth(accessToken))
                 .retrieve()
                 .toBodilessEntity();

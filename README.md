@@ -37,6 +37,10 @@ In this demo, an employee uses Gemini CLI to check their available vacation days
 
 The server exposes the following tools to AI agents:
 
+The server uses Factorial API `2026-07-01`. Employee, leave, and leave-type IDs
+are opaque strings: pass IDs from tool results back unchanged, without converting
+them to numbers. If you saved numeric IDs from an older version, look them up again.
+
 ### 🔐 Authorization
 - **`authorize`** - Initialize OAuth2 authorization flow with Factorial
 

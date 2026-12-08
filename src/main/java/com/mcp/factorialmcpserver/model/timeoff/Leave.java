@@ -3,8 +3,8 @@ package com.mcp.factorialmcpserver.model.timeoff;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 public record Leave(
-        Long id,
-        @JsonProperty("employee_id") Long employeeId,
+        String id,
+        @JsonProperty("employee_id") String employeeId,
         @JsonProperty("start_on") String startOn,
         @JsonProperty("finish_on") String finishOn,
         Boolean approved,
