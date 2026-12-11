@@ -214,6 +214,16 @@ them to numbers. If you saved numeric IDs from an older version, look them up ag
 
 3. **Launch your AI client** - The MCP server will automatically connect when the client starts.
 
+### Updating an existing Docker installation
+
+If your MCP client uses `:latest`, pull the updated image and then restart the client. A plain restart can reuse the cached image.
+
+```sh
+docker pull ghcr.io/ratek-20/factorial-mcp-server:latest
+```
+
+If your configuration pins `:v1.0.1`, change the image tag to `:latest` before restarting. The updated image uses Factorial API `2026-07-01`. Keep the existing Docker volume so the server can reuse its saved authorization.
+
 ---
 
 ## 🔐 Authorization Flow
